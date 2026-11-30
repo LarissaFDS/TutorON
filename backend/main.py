@@ -285,7 +285,7 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, warm_up
                               settings.cota_janela_h, settings.dev_chave, app.state.banco,
                               settings.cota_convidado if app.state.contas.ativas else None)
         from .contatos import Contatos
-        app.state.contatos = Contatos(settings.data_dir / "feedback-contatos.json")
+        app.state.contatos = Contatos(settings.data_dir / "feedback-contatos.json", app.state.banco)
         app.state.tarefas = Tarefas(app.state.llm, settings, app.state.registro)
         aquecimento = asyncio.create_task(app.state.llm.warm_up()) if warm_up else None
         yield
@@ -546,7 +546,13 @@ def create_app(settings: Settings | None = None, llm: LLM | None = None, warm_up
         exigir_admin(request)
         c = conta(request)
         por = (c.get("email") if c else None) or "administrador"
-        return {"feedback": app.state.contatos.marcar(quem[:80], bool(corpo.get("feito")), por)}
+        try:
+            marca = await asyncio.to_thread(app.state.contatos.marcar, quem[:80], bool(corpo.get("feito")), por)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Marcação de feedback não salva: %s", exc)
+            raise HTTPException(502, "Não salvou no banco. Confira se a tabela feedback_contatos existe "
+                                     "(docs/supabase/schema.sql).") from exc
+        return {"feedback": marca}
 
     @app.get("/api/admin/coleta")
     async def admin_coleta(request: Request, limite: int = 400) -> dict:

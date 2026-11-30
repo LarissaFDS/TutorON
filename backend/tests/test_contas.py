@@ -144,6 +144,7 @@ def test_admin_marca_quem_deu_feedback(site):
     assert r["feedback"]["em"]
     lista = site.get("/api/admin/usuarios", headers=ALUNO).json()["usuarios"]
     assert any(u["quem"] == ana and u["feedback"] for u in lista)
+    assert site.banco.tabelas["feedback_contatos"][0]["quem"] == ana  # salvo no banco, não só no PC
     assert site.post(f"/api/admin/usuarios/{ana}/feedback", json={"feito": False}, headers=ALUNO).json()["feedback"] is None
 
 

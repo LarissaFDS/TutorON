@@ -107,3 +107,13 @@ create table if not exists public.conversas (
 create index if not exists conversas_usuario on public.conversas (usuario, atualizado_em desc);
 alter table public.conversas enable row level security;
 grant select, insert, update, delete on public.conversas to service_role;
+
+-- ------------------------------------------------------------------ controle de feedback (30/11/2026)
+-- Caixinha "Deu feedback?" do painel /admin (backend/contatos.py): uma linha curta por pessoa marcada.
+create table if not exists public.feedback_contatos (
+    quem text primary key,                   -- mesmo id do painel: "u:<uuid>", "c_..." ou "ip:..."
+    por  text,                               -- e-mail do administrador que marcou
+    em   timestamptz not null default now()
+);
+alter table public.feedback_contatos enable row level security;
+grant select, insert, update, delete on public.feedback_contatos to service_role;
